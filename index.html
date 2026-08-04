@@ -25,10 +25,59 @@
       }
 
       .wrapper {
+        position: relative;
         display: flex;
         flex-direction: column;
         align-items: center;
         gap: 20px;
+      }
+
+      .floating-hearts {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        z-index: 0;
+      }
+
+      .floating-heart {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        font-size: var(--size);
+        color: rgba(255, 77, 122, 0.42);
+        text-shadow: 0 6px 18px rgba(255, 77, 122, 0.2);
+        transform: translate(-50%, -50%) translate(var(--x), var(--y));
+        animation: driftHeart var(--duration) ease-in-out var(--delay) infinite;
+        opacity: 0.8;
+      }
+
+      .volume-controls {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-top: 6px;
+      }
+
+      .volume-btn {
+        border: none;
+        border-radius: 999px;
+        width: 36px;
+        height: 36px;
+        background: rgba(255, 255, 255, 0.16);
+        color: #fff;
+        font-size: 1rem;
+        cursor: pointer;
+      }
+
+      .volume-btn:hover {
+        background: rgba(255, 255, 255, 0.24);
+      }
+
+      .volume-label {
+        min-width: 42px;
+        text-align: center;
+        color: #ffd6e3;
+        font-size: 0.9rem;
       }
 
       .heart {
@@ -36,6 +85,7 @@
         width: 280px;
         height: 280px;
         animation: pulse 2.2s ease-in-out infinite;
+        z-index: 2;
       }
 
       .heart svg {
@@ -172,10 +222,24 @@
           transform: scale(1.04);
         }
       }
+
+      @keyframes driftHeart {
+        0%,
+        100% {
+          transform: translate(-50%, -50%) translate(var(--x), var(--y)) scale(1) rotate(0deg);
+          opacity: 0.35;
+        }
+        50% {
+          transform: translate(-50%, -50%) translate(calc(var(--x) + 6px), calc(var(--y) - 10px)) scale(1.12) rotate(12deg);
+          opacity: 0.95;
+        }
+      }
     </style>
   </head>
   <body>
     <div class="wrapper">
+      <div class="floating-hearts" id="floatingHearts" aria-hidden="true"></div>
+
       <div class="header">
         <h1>I Like You</h1>
         <p>by Niki</p>
@@ -195,6 +259,11 @@
             <div class="progress-fill" id="progressFill"></div>
           </div>
           <div class="time-display" id="timeDisplay">0:00 / 0:00</div>
+        </div>
+        <div class="volume-controls" aria-label="Audio volume controls">
+          <button class="volume-btn" id="volumeDownBtn" aria-label="Decrease volume">−</button>
+          <span class="volume-label" id="volumeLabel">100%</span>
+          <button class="volume-btn" id="volumeUpBtn" aria-label="Increase volume">+</button>
         </div>
       </div>
 
@@ -225,6 +294,49 @@
       const progressFill = document.getElementById('progressFill');
       const progressBar = document.getElementById('progressBar');
       const timeDisplay = document.getElementById('timeDisplay');
+      const floatingHearts = document.getElementById('floatingHearts');
+      const volumeDownBtn = document.getElementById('volumeDownBtn');
+      const volumeUpBtn = document.getElementById('volumeUpBtn');
+      const volumeLabel = document.getElementById('volumeLabel');
+
+      function updateVolumeLabel() {
+        volumeLabel.textContent = `${Math.round(audio.volume * 100)}%`;
+      }
+
+      function setVolume(nextVolume) {
+        audio.volume = Math.min(1, Math.max(0, nextVolume));
+        updateVolumeLabel();
+      }
+
+      for (let i = 0; i < 30; i += 1) {
+        const heart = document.createElement('div');
+        heart.className = 'floating-heart';
+        heart.textContent = '♥';
+
+        const x = (Math.random() - 0.5) * 280;
+        const y = (Math.random() - 0.5) * 240;
+        const size = 20 + Math.random() * 24;
+        const duration = 3.5 + Math.random() * 3;
+        const delay = Math.random() * 2.5;
+
+        heart.style.setProperty('--x', `${x}px`);
+        heart.style.setProperty('--y', `${y}px`);
+        heart.style.setProperty('--size', `${size}px`);
+        heart.style.setProperty('--duration', `${duration}s`);
+        heart.style.setProperty('--delay', `${delay}s`);
+
+        floatingHearts.appendChild(heart);
+      }
+
+      updateVolumeLabel();
+
+      volumeDownBtn.addEventListener('click', () => {
+        setVolume(audio.volume - 0.1);
+      });
+
+      volumeUpBtn.addEventListener('click', () => {
+        setVolume(audio.volume + 0.1);
+      });
 
       function formatTime(seconds) {
         if (!seconds || isNaN(seconds)) return '0:00';
